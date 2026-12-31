@@ -1,7 +1,7 @@
 # Usage: python3 make_video.py IMG_6449.mp4 STOREFRONT.mov [OUT.mp4]
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
 import subprocess,sys,tempfile,os
-food,shop=sys.argv[1:3]; out=sys.argv[3] if len(sys.argv)>3 else 'ONDE_ONDE_tahun_baru.mp4'
+food,shop=sys.argv[1:3]; out=sys.argv[3] if len(sys.argv)>3 else 'WARONG_BISTRO_tahun_baru.mp4'
 W,H=1080,1920; T=tempfile.mkdtemp()
 BOLD='/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'
 F=ImageFont.truetype(BOLD,54)
@@ -53,13 +53,24 @@ for n,(text,shots) in enumerate(scenes):
             f'[0:a:0]atempo={l/d},apad,afade=t=in:d=0.05,afade=t=out:st={d-.05}:d=0.05[a]')
         enc(['-ss',str(s),'-t',str(l),'-i',c,'-i',cap],fc,d)
 
-end=Image.new('RGB',(W,H),(244,239,230)); e=ImageDraw.Draw(end); G=(33,71,49)
-SER='/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
-for s,size,y,f in [('KEDAI KUEH',52,800,SER),('ONDE ONDE',118,880,SER),('Selamat Tahun Baru',46,1100,BOLD)]:
-    e.text((W/2,y),s,font=ImageFont.truetype(f,size),fill=G,anchor='ma')
-e.line((490,1055,590,1055),fill=G,width=4); end.save(f'{T}/end.png')
+end=Image.new('RGB',(W,H),'white'); e=ImageDraw.Draw(end); G=(20,20,20)
+logo=Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'logo.jpg')).convert('RGB')
+logo=logo.point(lambda v:255 if v>232 else v).resize((760,760),Image.LANCZOS)
+end.paste(logo,((W-760)//2,170))
+def text(s,size,y): e.text((W/2,y),s,font=ImageFont.truetype(BOLD,size),fill=G,anchor='ma')
+def icon(ch,s,size,y):
+    im=Image.new('RGBA',(160,160)); ImageDraw.Draw(im).text((0,0),ch,font=EMO,embedded_color=True)
+    im=im.crop(im.getbbox()); im.thumbnail((44,44))
+    f=ImageFont.truetype(BOLD,size); x=int((W-f.getlength(s)-60)/2)
+    end.paste(im,(x,y+2),im); e.text((x+60,y),s,font=f,fill=G)
+e.line((490,950,590,950),fill=(238,126,30),width=6)
+text('Jemputlah breakfast & lunch',52,1010); text('dkt Warong Bistro.',52,1078)
+text('Kita buka macam biasa esok.',52,1170)
+icon('\U0001F4CD','Warong Bistro, Taman Bukit Cheras',42,1310)
+icon('\u23F0','Setiap hari, 7.30 pagi – 4 petang.',42,1390)
+end.save(f'{T}/end.png')
 enc(['-loop','1','-i',f'{T}/end.png','-f','lavfi','-i','anullsrc=r=48000:cl=stereo'],
-    '[0:v]fps=30,fade=t=in:d=0.4:color=0xF4EFE6[v];[1:a]anull[a]',2.8)
+    '[0:v]fps=30,fade=t=in:d=0.4:color=white[v];[1:a]anull[a]',5.0)
 
 open(f'{T}/l.txt','w').write(''.join(f"file '{p}'\n" for p in parts))
 subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',f'{T}/l.txt','-c:v','copy',
